@@ -27,7 +27,7 @@ public class TestClient {
 
             iso.setField(2, new IsoValue<>(IsoType.LLVAR, "5399831234567890"));//PAN
             iso.setField(3, new IsoValue<>(IsoType.NUMERIC, "000000", 6));//Processing code
-            iso.setField(4, new IsoValue<>(IsoType.AMOUNT, "000000000100"));//amount
+            iso.setField(4, new IsoValue<>(IsoType.AMOUNT, "000000000110"));//amount
             iso.setField(7, new IsoValue<>(IsoType.DATE12, "260412081900"));
             iso.setField(11, new IsoValue<>(IsoType.NUMERIC, "123456", 6));//Stan
             iso.setField(12, new IsoValue<>(IsoType.TIME, "090000", 6));

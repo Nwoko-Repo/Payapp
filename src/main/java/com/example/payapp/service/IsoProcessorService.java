@@ -10,6 +10,7 @@ import com.solab.iso8583.IsoType;
 import com.solab.iso8583.IsoValue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -17,6 +18,9 @@ public class IsoProcessorService {
     private static final Logger log = LoggerFactory.getLogger(IsoProcessorService.class);
     private final IsoParser parser;
     private MessageEncrypter encrypter;
+
+    @Value("${max.amount}")
+    Double maxAmount;
 
     public IsoProcessorService(IsoParser parser, MessageEncrypter encrypter){
         this.parser = parser;
@@ -68,7 +72,7 @@ public class IsoProcessorService {
 
         double actualAmount = tnx.getAmount();
 
-        if (actualAmount <= 100.00) {
+        if (actualAmount <= maxAmount) {
             return new Response(ResponseCode.APPROVED.name(), ResponseCode.APPROVED);
         } else {
             return new Response(ResponseCode.DECLINED.name(), ResponseCode.DECLINED);

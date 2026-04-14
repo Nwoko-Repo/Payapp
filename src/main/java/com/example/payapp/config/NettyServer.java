@@ -10,11 +10,15 @@ import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 import io.netty.handler.codec.LengthFieldPrepender;
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 @Component
 public class NettyServer {
     private final IsoMessageHandler messageHandler;
+    @Value("${server.port}")
+    private int serverPort;
 
     public NettyServer(IsoMessageHandler messageHandler) {
         this.messageHandler = messageHandler;
@@ -46,9 +50,9 @@ public class NettyServer {
                     }
                 });
 
-        bootstrap.bind(4001).sync().addListener(future -> {
+        bootstrap.bind(serverPort).sync().addListener(future -> {
             if (future.isSuccess()) {
-                System.out.println("Server started on port 5000");
+                System.out.println("Server started on port 4001");
             } else {
                 System.err.println("Oops! Failed to start.");
                 future.cause().printStackTrace();
