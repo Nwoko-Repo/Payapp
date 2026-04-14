@@ -1,14 +1,20 @@
 package com.example.payapp.service;
 
+import com.example.payapp.domain.Response;
+import com.example.payapp.domain.ResponseCode;
+import com.example.payapp.domain.Transaction;
 import com.example.payapp.util.IsoParser;
 import com.example.payapp.util.MessageEncrypter;
 import com.solab.iso8583.IsoMessage;
 import com.solab.iso8583.IsoType;
 import com.solab.iso8583.IsoValue;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class IsoProcessorService {
+    private static final Logger log = LoggerFactory.getLogger(IsoProcessorService.class);
     private final IsoParser parser;
     private MessageEncrypter encrypter;
 
@@ -20,37 +26,36 @@ public class IsoProcessorService {
     public byte[] process(byte[] requestBytes) {
 
         try {
-            System.out.println("Received request bytes: " + requestBytes.length);
+            log.info("Received request bytes: {}", requestBytes);
             IsoMessage request = parser.parse(requestBytes);
 
-            validate(request);
+            validateRequest(request);
 
-            IsoMessage response = buildResponse(request);
+            //Map ISO request to business model
+            Transaction txn = TransactionMapper.fromIso(request);
+            Response responseObj = validateAmount(txn);
+
+            IsoMessage response = buildResponse(request, responseObj);
 
             return parser.build(response);
 
         } catch (Throwable e) {
-            System.out.println("Something went wrong.");
-            e.printStackTrace();
+            log.error("Error processing: {} - {}", requestBytes, e);
 
             //Return a 96 error message, else 0 byte
-            try {
-                IsoMessage errorResponse = parser.createResponse(0x0110);
-                errorResponse.setField(39, new IsoValue<>(IsoType.ALPHA, "96", 2)); // System error
-                return parser.build(errorResponse);
-            } catch (Exception ex) {
-                ex.printStackTrace();
-                return new byte[0];
-            }
+            IsoMessage errorResponse = parser.createResponse(0x0110);
+            errorResponse.setField(39, new IsoValue<>(IsoType.ALPHA, ResponseCode.SYSTEM_ERROR.getCode(), 2)); // System error
+            return parser.build(errorResponse);
+
         }
     }
 
-    private void validate(IsoMessage msg) {
+    private void validateRequest(IsoMessage msg) {
 
-        if (msg.getObjectValue(2) == null)
+        if (!msg.hasField(2))
             throw new RuntimeException("Missing PAN");
 
-        if (msg.getObjectValue(4) == null)
+        if (!msg.hasField(4))
             throw new RuntimeException("Missing Amount");
 
         double amount = Double.parseDouble(msg.getObjectValue(4).toString());
@@ -59,7 +64,18 @@ public class IsoProcessorService {
             throw new RuntimeException("Invalid Amount");
     }
 
-    private IsoMessage buildResponse(IsoMessage request) {
+    private Response validateAmount(Transaction tnx) {
+
+        double actualAmount = tnx.getAmount();
+
+        if (actualAmount <= 100.00) {
+            return new Response(ResponseCode.APPROVED.name(), ResponseCode.APPROVED);
+        } else {
+            return new Response(ResponseCode.DECLINED.name(), ResponseCode.DECLINED);
+        }
+    }
+
+    private IsoMessage buildResponse(IsoMessage request, Response responseObj) {
 
         IsoMessage response = parser.createResponse(0x0110);
 
@@ -80,7 +96,7 @@ public class IsoProcessorService {
         response.setField(42, request.getField(42)); // Card ID Code
         response.setField(43, request.getField(43)); // Card name/location
         response.setField(49, request.getField(49)); // Tran currency code
-        response.setField(123, request.getField(123)); // Tran currency code
+        response.setField(123, request.getField(123)); // Post data code
 
 //        byte[] encryptedData = (byte[]) request.getField(128).getValue();
 //        request.removeFields(128);
@@ -94,16 +110,9 @@ public class IsoProcessorService {
 
 //        response.setField(128, new IsoValue<>(IsoType.BINARY, mac, mac.length)); // Tran currency code
 
-        double actualAmount = Double.parseDouble(request.getObjectValue(4).toString());
+        response.setField(39, new IsoValue<>(IsoType.ALPHA, responseObj.getResponseCode().getCode(), 2));
 
-        System.out.println(actualAmount);
-        //Allow if less than or equal to 100, else decline
-        if (actualAmount <= 100.00) {
-            response.setField(39, new IsoValue<>(IsoType.ALPHA, "00", 2));
-        } else {
-            response.setField(39, new IsoValue<>(IsoType.ALPHA, "05", 2));
-        }
-
+        log.info("Response for: {} - {}", request, response);
         return response;
     }
 

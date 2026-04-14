@@ -25,11 +25,11 @@ public class TestClient {
             // Form ISO message request
             IsoMessage iso = mf.newMessage(0x0100);
 
-            iso.setField(2, new IsoValue<>(IsoType.LLVAR, "5399831234567890"));
-            iso.setField(3, new IsoValue<>(IsoType.NUMERIC, "000000", 6));
-            iso.setField(4, new IsoValue<>(IsoType.AMOUNT, "000000000050"));
+            iso.setField(2, new IsoValue<>(IsoType.LLVAR, "5399831234567890"));//PAN
+            iso.setField(3, new IsoValue<>(IsoType.NUMERIC, "000000", 6));//Processing code
+            iso.setField(4, new IsoValue<>(IsoType.AMOUNT, "000000000100"));//amount
             iso.setField(7, new IsoValue<>(IsoType.DATE12, "260412081900"));
-            iso.setField(11, new IsoValue<>(IsoType.NUMERIC, "123456", 6));
+            iso.setField(11, new IsoValue<>(IsoType.NUMERIC, "123456", 6));//Stan
             iso.setField(12, new IsoValue<>(IsoType.TIME, "090000", 6));
             iso.setField(13, new IsoValue<>(IsoType.DATE4, "0412", 4));
             iso.setField(14, new IsoValue<>(IsoType.DATE_EXP, "1129", 4));
@@ -39,7 +39,7 @@ public class TestClient {
             iso.setField(28, new IsoValue<>(IsoType.ALPHA, "D00000100", 9));
             iso.setField(32, new IsoValue<>(IsoType.LLVAR, "72525712"));
             iso.setField(37, new IsoValue<>(IsoType.ALPHA, "123456789012", 12));
-            iso.setField(41, new IsoValue<>(IsoType.ALPHA, "2HIG1234", 8));
+            iso.setField(41, new IsoValue<>(IsoType.ALPHA, "2HIG1234", 8));//Terminal ID
             iso.setField(42, new IsoValue<>(IsoType.ALPHA, "2HIG123428532", 15));
             iso.setField(43, new IsoValue<>(IsoType.ALPHA, "44B FEMI OKUNN STREET LAGOS NG", 40));
             iso.setField(49, new IsoValue<>(IsoType.NUMERIC, "123", 3));
@@ -52,7 +52,7 @@ public class TestClient {
 
             System.out.println(">>>.................");
 
-            // Form TCP connection via port 5000
+            // Connect to server via port 4001
             Socket socket = new Socket("localhost", 4001);
             socket.setSoTimeout(40000);
 
@@ -67,8 +67,6 @@ public class TestClient {
 
             out.write(buffer.array());
             out.flush();
-
-            System.out.println("====.................");
 
             byte[] respBuffer = new byte[2048];
             int read = in.read(respBuffer);

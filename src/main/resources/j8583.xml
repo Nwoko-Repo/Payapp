@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <j8583-config>
+    <!-- Request -->
     <parse type="0100">
         <field num="2" type="LLVAR" />
         <field num="3" type="NUMERIC" length="6"/>
@@ -23,6 +24,7 @@
 <!--        <field num="128" type="BINARY" length="8"/>-->
     </parse>
 
+    <!-- Response -->
     <parse type="0110">
         <field num="2" type="LLVAR" />
         <field num="3" type="NUMERIC" length="6"/>
